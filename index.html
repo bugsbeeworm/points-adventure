@@ -8,9 +8,13 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef6fb; color: #234; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 0 12px 96px; }
-  header { display: flex; align-items: center; justify-content: space-between;
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
            padding: 16px 4px 10px; }
   header h1 { font-size: 28px; color: #173a6b; letter-spacing: 1px; }
+  .lang-switch { display: flex; gap: 4px; }
+  .lang-switch button { border: 1.5px solid #cfe8d8; background: #fff; color: #456;
+    font-size: 13px; padding: 5px 9px; border-radius: 999px; cursor: pointer; }
+  .lang-switch button.active { background: #1a7f4b; color: #fff; border-color: #1a7f4b; font-weight: 700; }
   .gear { background: none; border: none; font-size: 26px; cursor: pointer; padding: 4px; }
   .card { background: #fff; border-radius: 18px; padding: 16px; margin-bottom: 14px;
           box-shadow: 0 2px 10px rgba(23,58,107,.08); }
@@ -81,18 +85,22 @@
 <body>
 <div class="wrap">
   <header>
-    <span style="width:34px"></span>
-    <h1>学习探险地图</h1>
-    <button class="gear" title="老师模式" onclick="showTeacher()">⚙️</button>
+    <h1 id="appTitle">学习探险地图</h1>
+    <div class="lang-switch" id="langSwitch">
+      <button data-lang="zh" onclick="setLang('zh')">中文</button>
+      <button data-lang="fr" onclick="setLang('fr')">Français</button>
+      <button data-lang="en" onclick="setLang('en')">English</button>
+    </div>
+    <button class="gear" id="gearBtn" title="老师模式" onclick="showTeacher()">⚙️</button>
   </header>
 
   <!-- 登录 -->
   <div id="loginCard" class="card">
     <input id="loginCode" placeholder="学生代号（例如 S001）" autocomplete="off">
     <input id="loginPin" placeholder="密码" type="password" autocomplete="off">
-    <button class="primary" onclick="loginByCode()">进入我的档案</button>
+    <button class="primary" id="loginBtn" onclick="loginByCode()">进入我的档案</button>
     <div class="err" id="loginErr"></div>
-    <button class="ghost" onclick="showTeacher()">我是老师</button>
+    <button class="ghost" id="iAmTeacherBtn" onclick="showTeacher()">我是老师</button>
   </div>
 
   <!-- 学生档案 -->
@@ -103,12 +111,12 @@
         <div class="scores">
           <div class="score">
             <span class="ico">⭐</span>
-            <span class="lbl">今日积分</span>
+            <span class="lbl" id="todayLbl">今日积分</span>
             <div class="num" id="todayPoints">+0分</div>
           </div>
           <div class="score">
             <span class="ico">🏆</span>
-            <span class="lbl">总分</span>
+            <span class="lbl" id="totalLbl">总分</span>
             <div class="num" id="totalPoints">0分</div>
           </div>
         </div>
@@ -120,7 +128,7 @@
           <div class="bar"><div id="progBar" style="width:0%"></div></div>
           <span class="pct" id="progPct">0%</span>
         </div>
-        <div class="score-note">每完成1页功课=+1分 · 每10页设一个大关卡 · 共200页</div>
+        <div class="score-note" id="scoreNote">每完成1页功课=+1分 · 每10页设一个大关卡 · 共200页</div>
       </div>
       <div class="tabs" id="catTabs"></div>
       <div id="mapBox"><div id="map"></div></div>
@@ -129,7 +137,7 @@
     <!-- 任务页 -->
     <div id="viewTasks" class="hidden">
       <div class="card">
-        <b style="font-size:18px">📋 最近任务记录</b>
+        <b style="font-size:18px" id="tasksTitle">📋 最近任务记录</b>
         <ul class="recent" id="recentList"></ul>
       </div>
     </div>
@@ -137,7 +145,7 @@
     <!-- 奖励页 -->
     <div id="viewRewards" class="hidden">
       <div class="card">
-        <b style="font-size:18px">🎁 大关卡徽章</b>
+        <b style="font-size:18px" id="rewardsTitle">🎁 大关卡徽章</b>
         <div style="height:12px"></div>
         <div class="badge-grid" id="badgeGrid"></div>
       </div>
@@ -152,44 +160,44 @@
         <div style="text-align:center;color:#678;font-size:14px" id="mineSummary"></div>
       </div>
       <div class="card">
-        <b>切换类别</b><div style="height:10px"></div>
+        <b id="switchCatTitle">切换类别</b><div style="height:10px"></div>
         <div class="tabs" id="catTabsMine"></div>
       </div>
       <div class="card">
-        <button class="ghost" onclick="showTeacher()">👩‍🏫 老师模式</button>
-        <button class="ghost" onclick="logout()">退出登录</button>
+        <button class="ghost" id="teacherModeBtn" onclick="showTeacher()">👩‍🏫 老师模式</button>
+        <button class="ghost" id="logoutBtn" onclick="logout()">退出登录</button>
       </div>
     </div>
   </div>
 
   <!-- 老师模式 -->
   <div id="teacherCard" class="card hidden">
-    <b style="font-size:18px">👩‍🏫 老师模式</b>
+    <b style="font-size:18px" id="teacherTitle">👩‍🏫 老师模式</b>
     <div style="height:10px"></div>
     <input id="teacherPassword" placeholder="老师密码" type="password">
-    <button class="primary" onclick="teacherLogin()">进入老师控制台</button>
+    <button class="primary" id="teacherLoginBtn" onclick="teacherLogin()">进入老师控制台</button>
     <div class="err" id="teacherErr"></div>
     <div id="teacherPanel" class="hidden">
-      <label style="font-size:14px;color:#678">类别</label>
+      <label style="font-size:14px;color:#678" id="teacherCatLbl">类别</label>
       <select id="teacherCategory"></select>
-      <label style="font-size:14px;color:#678">每人加几页</label>
+      <label style="font-size:14px;color:#678" id="teacherPagesLbl">每人加几页</label>
       <select id="teacherPages">
         <option value="1">1 页（+1 分）</option><option value="2">2 页</option>
         <option value="3">3 页</option><option value="5">5 页</option>
       </select>
       <div id="teacherStudents"></div>
       <div style="height:10px"></div>
-      <button class="primary" onclick="teacherAddPages()">给勾选学生记页</button>
+      <button class="primary" id="teacherAddPagesBtn" onclick="teacherAddPages()">给勾选学生记页</button>
       <div class="err" id="teacherMsg" style="color:#1a7f4b"></div>
       <hr style="border:none;border-top:1px solid #eef2f5;margin:14px 0">
-      <b>新增学生</b><div style="height:8px"></div>
+      <b id="addStudentTitle">新增学生</b><div style="height:8px"></div>
       <input id="newName" placeholder="学生代号名（建议不用真名）">
       <input id="newClass" placeholder="班级（可空）">
-      <button class="primary" onclick="teacherAddStudent()">添加学生</button>
+      <button class="primary" id="addStudentBtn" onclick="teacherAddStudent()">添加学生</button>
       <div class="err" id="newStudentMsg" style="color:#1a7f4b"></div>
-      <button class="ghost" onclick="teacherUndo()">撤销最近一条记录</button>
+      <button class="ghost" id="undoBtn" onclick="teacherUndo()">撤销最近一条记录</button>
     </div>
-    <button class="ghost" onclick="backToLogin()">返回</button>
+    <button class="ghost" id="backBtn" onclick="backToLogin()">返回</button>
   </div>
 </div>
 
@@ -207,13 +215,172 @@
 // ★ 部署 Apps Script 后，把 Web 应用网址填在这里 ★
 const API_URL = "https://script.google.com/macros/s/AKfycbw50zVylPhNGYUps6pQ6o7X8S1lOc4FCM9_kOxZc5zFFX5mZxh4shO09EIc_MnHw_UE3g/exec";
 
+
+/* ===== 三语切换 zh / fr / en（法语在英语前） ===== */
+const I18N = {
+zh: {
+  docTitle:"学习探险地图 · 功课积分", appTitle:"学习探险地图", teacherMode:"老师模式",
+  loginCodePh:"学生代号（例如 S001）", loginPinPh:"密码", loginBtn:"进入我的档案", iAmTeacher:"我是老师",
+  todayPoints:"今日积分", totalPoints:"总分", pointsUnit:"分",
+  progress:"进度 {cur}/{total}页", goalsDone:"已完成 {n} 个大关卡 ✓",
+  scoreNote:"每完成1页功课=+1分 · 每10页设一个大关卡 · 共200页",
+  tasksTitle:"📋 最近任务记录", rewardsTitle:"🎁 大关卡徽章", switchCat:"切换类别",
+  teacherModeBtn:"👩‍🏫 老师模式", logout:"退出登录",
+  teacherTitle:"👩‍🏫 老师模式", teacherPwPh:"老师密码", teacherLoginBtn:"进入老师控制台",
+  category:"类别", pagesPerStudent:"每人加几页", pageOpt:"{n} 页", pageOptPlus:"1 页（+1 分）",
+  addPagesBtn:"给勾选学生记页", addStudentTitle:"新增学生",
+  newNamePh:"学生代号名（建议不用真名）", newClassPh:"班级（可空）",
+  addStudentBtn:"添加学生", undoBtn:"撤销最近一条记录", back:"返回",
+  navMap:"⭐ 地图", navTasks:"📋 任务", navRewards:"🎁 奖励", navMine:"👤 我的",
+  mineSummary:"{cat}：做到第 {cur} 页 / 共 {total} 页 · 总分 {pts} 分",
+  recentItem:"{date} · {cat} 类第 {page} 页 · +{pts} 分",
+  recentEmpty:"还没有记录，完成第一页就来探险吧！",
+  badgeName:"第{page}关 · {name}", badgeDone:"已达成 ✓", badgeLeft:"还差 {n} 页",
+  goalLabel:"第{page}关 · {name}", goalChest:" · 宝箱 ✓", goalTarget:" · 目标 🔒",
+  unlockIn:"再做{n}页即可解锁！", startLabel:"🚩 起点 · 第1关",
+  currentLevel:"当前 · 第{n}关", inProgress:"正在进行 · 已完成{n}页",
+  finishedAll:"🏰 通关啦！已完成{total}页",
+  loginFail:"登录失败", fail:"失败",
+  errStudentNotFound:"找不到学生，请检查二维码或代号密码",
+  errWrongPw:"密码不正确，请再试一次",
+  teacherToday:"今日 {today} 分 · 总 {total} 分",
+  noStudents:"还没有学生，先在下面添加。",
+  selectFirst:"先勾选学生",
+  addedPages:"✅ 已记页：", toPage:"→第{n}页", milestone:"🎉小目标达成",
+  addedStudent:"✅ 已添加：代号 {code}，密码 {pin}，二维码链接参数 ?t={token}",
+  undone:"↩️ 已撤销：{student} {cat} 类第 {page} 页",
+  catA:"加法", catB:"减法", catC:"乘法", catD:"除法"
+},
+fr: {
+  docTitle:"Carte d'exploration · Points de devoirs", appTitle:"Carte d'exploration", teacherMode:"Mode enseignant",
+  loginCodePh:"Code de l'élève (ex. S001)", loginPinPh:"Mot de passe", loginBtn:"Ouvrir mon dossier", iAmTeacher:"Je suis l'enseignant",
+  todayPoints:"Points du jour", totalPoints:"Total", pointsUnit:"pts",
+  progress:"Progrès : {cur}/{total} pages", goalsDone:"{n} grandes étapes réussies ✓",
+  scoreNote:"1 page de devoirs = +1 point · une grande étape tous les 10 pages · 200 pages en tout",
+  tasksTitle:"📋 Devoirs récents", rewardsTitle:"🎁 Badges des grandes étapes", switchCat:"Changer de catégorie",
+  teacherModeBtn:"👩‍🏫 Mode enseignant", logout:"Se déconnecter",
+  teacherTitle:"👩‍🏫 Mode enseignant", teacherPwPh:"Mot de passe de l'enseignant", teacherLoginBtn:"Ouvrir la console",
+  category:"Catégorie", pagesPerStudent:"Pages par élève", pageOpt:"{n} pages", pageOptPlus:"1 page (+1 point)",
+  addPagesBtn:"Ajouter les pages aux élèves cochés", addStudentTitle:"Nouvel élève",
+  newNamePh:"Nom de code de l'élève (éviter le vrai nom)", newClassPh:"Groupe (facultatif)",
+  addStudentBtn:"Ajouter l'élève", undoBtn:"Annuler la dernière entrée", back:"Retour",
+  navMap:"⭐ Carte", navTasks:"📋 Devoirs", navRewards:"🎁 Récompenses", navMine:"👤 Mon dossier",
+  mineSummary:"{cat} : page {cur} sur {total} · total {pts} points",
+  recentItem:"{date} · catégorie {cat}, page {page} · +{pts} points",
+  recentEmpty:"Aucun devoir pour l'instant. Termine ta première page et pars à l'aventure !",
+  badgeName:"Étape {page} · {name}", badgeDone:"Réussi ✓", badgeLeft:"Plus que {n} pages",
+  goalLabel:"Étape {page} · {name}", goalChest:" · Coffre ✓", goalTarget:" · Objectif 🔒",
+  unlockIn:"Plus que {n} pages pour débloquer !", startLabel:"🚩 Départ · Étape 1",
+  currentLevel:"Tu es à l'étape {n}", inProgress:"En cours · {n} pages terminées",
+  finishedAll:"🏰 Bravo, tu as fini les {total} pages !",
+  loginFail:"Échec de connexion", fail:"Échec",
+  errStudentNotFound:"Élève introuvable. Vérifie le code QR ou le code et le mot de passe.",
+  errWrongPw:"Mot de passe incorrect. Essaie encore.",
+  teacherToday:"Aujourd'hui {today} pts · total {total} pts",
+  noStudents:"Aucun élève pour l'instant. Ajoutes-en un ci-dessous.",
+  selectFirst:"Coche d'abord les élèves",
+  addedPages:"✅ Pages ajoutées : ", toPage:"→ page {n}", milestone:"🎉 Petite étape réussie",
+  addedStudent:"✅ Élève ajouté : code {code}, mot de passe {pin}, lien QR ?t={token}",
+  undone:"↩️ Entrée annulée : {student}, catégorie {cat}, page {page}",
+  catA:"Addition", catB:"Soustraction", catC:"Multiplication", catD:"Division"
+},
+en: {
+  docTitle:"Learning Adventure Map · Homework Points", appTitle:"Learning Adventure Map", teacherMode:"Teacher mode",
+  loginCodePh:"Student code (e.g. S001)", loginPinPh:"Password", loginBtn:"Open my profile", iAmTeacher:"I am the teacher",
+  todayPoints:"Today's points", totalPoints:"Total", pointsUnit:"pts",
+  progress:"Progress: {cur}/{total} pages", goalsDone:"{n} big levels done ✓",
+  scoreNote:"1 homework page = +1 point · a big level every 10 pages · 200 pages in all",
+  tasksTitle:"📋 Recent homework", rewardsTitle:"🎁 Big-level badges", switchCat:"Switch category",
+  teacherModeBtn:"👩‍🏫 Teacher mode", logout:"Log out",
+  teacherTitle:"👩‍🏫 Teacher mode", teacherPwPh:"Teacher password", teacherLoginBtn:"Open teacher console",
+  category:"Category", pagesPerStudent:"Pages per student", pageOpt:"{n} pages", pageOptPlus:"1 page (+1 point)",
+  addPagesBtn:"Add pages for checked students", addStudentTitle:"New student",
+  newNamePh:"Student code name (avoid real names)", newClassPh:"Class (optional)",
+  addStudentBtn:"Add student", undoBtn:"Undo last entry", back:"Back",
+  navMap:"⭐ Map", navTasks:"📋 Tasks", navRewards:"🎁 Rewards", navMine:"👤 Me",
+  mineSummary:"{cat}: on page {cur} of {total} · total {pts} points",
+  recentItem:"{date} · category {cat}, page {page} · +{pts} points",
+  recentEmpty:"No homework yet. Finish your first page and start the adventure!",
+  badgeName:"Level {page} · {name}", badgeDone:"Done ✓", badgeLeft:"{n} pages to go",
+  goalLabel:"Level {page} · {name}", goalChest:" · Chest ✓", goalTarget:" · Goal 🔒",
+  unlockIn:"{n} more pages to unlock!", startLabel:"🚩 Start · Level 1",
+  currentLevel:"Now at level {n}", inProgress:"In progress · {n} pages done",
+  finishedAll:"🏰 You finished all {total} pages!",
+  loginFail:"Login failed", fail:"Failed",
+  errStudentNotFound:"Student not found. Check the QR code, or your code and password.",
+  errWrongPw:"Wrong password. Please try again.",
+  teacherToday:"Today {today} pts · total {total} pts",
+  noStudents:"No students yet. Add one below.",
+  selectFirst:"Check some students first",
+  addedPages:"✅ Pages added: ", toPage:"→ page {n}", milestone:"🎉 Small goal reached",
+  addedStudent:"✅ Student added: code {code}, password {pin}, QR link ?t={token}",
+  undone:"↩️ Undone: {student}, category {cat}, page {page}",
+  catA:"Addition", catB:"Subtraction", catC:"Multiplication", catD:"Division"
+}
+};
+const GOAL_NAMES_I18N = {
+zh:["森林瀑布","森林营地","城堡关卡","松林小桥","蘑菇村庄","彩虹溪谷","风车草原","星光湖畔","云朵山坡","枫叶峡谷","水晶洞窟","雪山营地","云端驿站","魔法塔楼","骑士广场","花园迷宫","钟楼小镇","城堡大门","王座大厅","城堡之巅"],
+fr:["Chute forestière","Campement en forêt","Niveau du château","Petit pont de pins","Village champignon","Vallée arc-en-ciel","Prairie du moulin","Bord du lac étoilé","Colline des nuages","Canyon des érables","Grotte de cristal","Campement enneigé","Relais dans les nuages","Tour magique","Place des chevaliers","Labyrinthe fleuri","Village de l'horloge","Porte du château","Salle du trône","Sommet du château"],
+en:["Forest Falls","Forest Camp","Castle Level","Pine Bridge","Mushroom Village","Rainbow Valley","Windmill Meadow","Starlight Lake","Cloud Hill","Maple Canyon","Crystal Cave","Snowy Camp","Cloud Station","Magic Tower","Knight Square","Garden Maze","Clock Tower Town","Castle Gate","Throne Hall","Castle Peak"]
+};
+let lang = localStorage.getItem("pa_lang") || "zh";
+if (!I18N[lang]) lang = "zh";
+function t(key, vars) {
+  let str = (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+  if (vars) for (const k in vars) str = str.replace("{" + k + "}", vars[k]);
+  return str;
+}
+function goalNames() { return GOAL_NAMES_I18N[lang] || GOAL_NAMES_I18N.zh; }
+function catName(c) {
+  const key = "cat" + c.code;
+  return (I18N[lang] && I18N[lang][key]) || c.name;
+}
+function localizeError(msg) {
+  if (!msg) return msg;
+  if (msg.includes("找不到学生")) return t("errStudentNotFound");
+  if (msg.includes("密码")) return t("errWrongPw");
+  return msg;
+}
+function setLang(l) {
+  lang = l;
+  localStorage.setItem("pa_lang", l);
+  applyLang();
+}
+function applyLang() {
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : lang === "fr" ? "fr-CA" : "en";
+  document.title = t("docTitle");
+  document.querySelectorAll("#langSwitch button").forEach(b =>
+    b.classList.toggle("active", b.dataset.lang === lang));
+  const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
+  const ph = (id, key) => { const el = document.getElementById(id); if (el) el.placeholder = t(key); };
+  set("appTitle","appTitle"); set("loginBtn","loginBtn"); set("iAmTeacherBtn","iAmTeacher");
+  set("todayLbl","todayPoints"); set("totalLbl","totalPoints"); set("scoreNote","scoreNote");
+  set("tasksTitle","tasksTitle"); set("rewardsTitle","rewardsTitle"); set("switchCatTitle","switchCat");
+  set("teacherModeBtn","teacherModeBtn"); set("logoutBtn","logout");
+  set("teacherTitle","teacherTitle"); set("teacherLoginBtn","teacherLoginBtn");
+  set("teacherCatLbl","category"); set("teacherPagesLbl","pagesPerStudent");
+  set("teacherAddPagesBtn","addPagesBtn"); set("addStudentTitle","addStudentTitle");
+  set("addStudentBtn","addStudentBtn"); set("undoBtn","undoBtn"); set("backBtn","back");
+  set("navMap","navMap"); set("navTasks","navTasks"); set("navRewards","navRewards"); set("navMine","navMine");
+  ph("loginCode","loginCodePh"); ph("loginPin","loginPinPh");
+  ph("teacherPassword","teacherPwPh"); ph("newName","newNamePh"); ph("newClass","newClassPh");
+  document.getElementById("gearBtn").title = t("teacherMode");
+  const pagesSel = document.getElementById("teacherPages");
+  [...pagesSel.options].forEach(o => {
+    o.textContent = o.value === "1" ? t("pageOptPlus") : t("pageOpt", { n: o.value });
+  });
+  if (profile) renderProfile(profile);
+  if (teacherData) {
+    const sel = document.getElementById("teacherCategory");
+    const cur = sel.value;
+    sel.innerHTML = teacherData.categories.map(c =>
+      `<option value="${c.code}">${c.code} ${catName(c)}</option>`).join("");
+    if (cur) sel.value = cur;
+    renderTeacherStudents();
+  }
+}
+
 /* 20 个大关卡名字：森林 → 城堡主题递进 */
-const GOAL_NAMES = [
-  "森林瀑布","森林营地","城堡关卡","松林小桥","蘑菇村庄",
-  "彩虹溪谷","风车草原","星光湖畔","云朵山坡","枫叶峡谷",
-  "水晶洞窟","雪山营地","云端驿站","魔法塔楼","骑士广场",
-  "花园迷宫","钟楼小镇","城堡大门","王座大厅","城堡之巅"
-];
 
 let profile = null, currentCat = null, teacherData = null, currentView = "Map";
 
@@ -249,13 +416,13 @@ function switchView(v) {
 
 async function loginByToken(token) {
   const d = await apiGet({ action: "student", t: token });
-  if (d.ok) renderProfile(d); else document.getElementById("loginErr").textContent = d.error || "登录失败";
+  if (d.ok) renderProfile(d); else document.getElementById("loginErr").textContent = localizeError(d.error) || t("loginFail");
 }
 async function loginByCode() {
   const code = document.getElementById("loginCode").value.trim();
   const pin = document.getElementById("loginPin").value.trim();
   const d = await apiGet({ action: "student", code, pin });
-  if (d.ok) renderProfile(d); else document.getElementById("loginErr").textContent = d.error || "登录失败";
+  if (d.ok) renderProfile(d); else document.getElementById("loginErr").textContent = localizeError(d.error) || t("loginFail");
 }
 
 function buildTabs(elId, d) {
@@ -264,7 +431,7 @@ function buildTabs(elId, d) {
   d.categories.forEach(c => {
     const b = document.createElement("button");
     b.className = "tab" + (currentCat === c.code ? " active" : "");
-    b.textContent = c.code + " " + c.name;
+    b.textContent = c.code + " " + catName(c);
     b.onclick = () => { currentCat = c.code; renderProfile(profile); };
     tabs.appendChild(b);
   });
@@ -280,14 +447,14 @@ function renderProfile(d) {
 
   document.getElementById("stuName").textContent = d.student.name + "（" + d.student.code + "）";
   document.getElementById("stuClass").textContent = d.student.class || "";
-  document.getElementById("todayPoints").textContent = "+" + d.todayPoints + "分";
-  document.getElementById("totalPoints").textContent = d.totalPoints + "分";
-  document.getElementById("progPages").textContent = "进度 " + cur + "/" + total + "页";
-  document.getElementById("progGoals").textContent = "已完成 " + goalsDone + " 个大关卡 ✓";
+  document.getElementById("todayPoints").textContent = "+" + d.todayPoints + t("pointsUnit");
+  document.getElementById("totalPoints").textContent = d.totalPoints + t("pointsUnit");
+  document.getElementById("progPages").textContent = t("progress", { cur, total });
+  document.getElementById("progGoals").textContent = t("goalsDone", { n: goalsDone });
   document.getElementById("progBar").style.width = pct + "%";
   document.getElementById("progPct").textContent = pct + "%";
   document.getElementById("mineSummary").textContent =
-    cat.code + " " + cat.name + "：做到第 " + cur + " 页 / 共 " + total + " 页 · 总分 " + d.totalPoints + " 分";
+    t("mineSummary", { cat: cat.code + " " + catName(cat), cur, total, pts: d.totalPoints });
 
   buildTabs("catTabs", d);
   buildTabs("catTabsMine", d);
@@ -295,15 +462,15 @@ function renderProfile(d) {
 
   document.getElementById("recentList").innerHTML =
     (d.recent || []).map(r =>
-      "<li>" + r.date + " · " + r.category + " 类第 " + r.page + " 页 · +" + r.points + " 分</li>"
-    ).join("") || "<li>还没有记录，完成第一页就来探险吧！</li>";
+      "<li>" + t("recentItem", { date: r.date, cat: r.category, page: r.page, pts: r.points }) + "</li>"
+    ).join("") || "<li>" + t("recentEmpty") + "</li>";
 
-  document.getElementById("badgeGrid").innerHTML = GOAL_NAMES.map((name, i) => {
+  document.getElementById("badgeGrid").innerHTML = goalNames().map((name, i) => {
     const page = (i + 1) * 10, done = cur >= page;
     return `<div class="badge${done ? " done" : ""}">
       <div class="bico">${done ? "🏅" : "🔒"}</div>
-      <div class="bname">第${page}关 · ${name}</div>
-      <div class="bstate">${done ? "已达成 ✓" : "还差 " + (page - cur) + " 页"}</div>
+      <div class="bname">${t("badgeName", { page, name })}</div>
+      <div class="bstate">${done ? t("badgeDone") : t("badgeLeft", { n: page - cur })}</div>
     </div>`;
   }).join("");
 
@@ -346,17 +513,17 @@ function drawMap(current, total) {
     const [x, y] = pts[page];
     const done = page <= current, milestone = page % 10 === 0;
     if (milestone) {
-      const name = GOAL_NAMES[page / 10 - 1] || "";
+      const name = goalNames()[page / 10 - 1] || "";
       const isNext = page === nextGoal;
-      const label = `第${page}关 · ${name}` + (done ? " · 宝箱 ✓" : isNext ? " · 目标 🔒" : "");
-      const lw = label.length * 15 + 26;
+      const label = t("goalLabel", { page, name }) + (done ? t("goalChest") : isNext ? t("goalTarget") : "");
+      const lw = [...label].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 15 : 8.5), 26);
       const lx = Math.max(6, Math.min(MAP_W - lw - 6, x - lw / 2));
       dots += `<text x="${x}" y="${y - 20}" text-anchor="middle" font-size="34">${done ? "🎁" : "🧰"}</text>` +
         `<circle cx="${x}" cy="${y}" r="15" fill="${done ? "#f59e0b" : isNext ? "#8b5cf6" : "#dfe7ee"}" stroke="#fff" stroke-width="2.5"/>` +
         `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="bold" fill="${done || isNext ? "#fff" : "#89a"}">${page}</text>` +
         `<g><rect x="${lx}" y="${y + 20}" width="${lw}" height="26" rx="13" fill="${done ? "#f7c948" : isNext ? "#8b5cf6" : "rgba(255,255,255,.85)"}"/>` +
         `<text x="${lx + lw / 2}" y="${y + 38}" text-anchor="middle" font-size="15" font-weight="bold" fill="${done ? "#7a4d00" : isNext ? "#fff" : "#678"}">${label}</text></g>` +
-        (isNext ? `<text x="${MAP_W / 2}" y="${y + 66}" text-anchor="middle" font-size="16" font-weight="bold" fill="#6d28d9">再做${page - current}页即可解锁！</text>` : "");
+        (isNext ? `<text x="${MAP_W / 2}" y="${y + 66}" text-anchor="middle" font-size="16" font-weight="bold" fill="#6d28d9">${t("unlockIn", { n: page - current })}</text>` : "");
     } else {
       dots += `<circle cx="${x}" cy="${y}" r="11" fill="${done ? "#fff3d6" : "rgba(255,255,255,.9)"}" stroke="${done ? "#f59e0b" : "#b9c9d4"}" stroke-width="1.6"/>` +
               `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10.5" fill="${done ? "#b45309" : "#7d94a6"}">${page}</text>`;
@@ -366,9 +533,9 @@ function drawMap(current, total) {
   const [sx, sy] = pts[0];
   const [cx, cy] = pts[Math.max(0, current)];
   const curLabel = current >= total
-    ? "🏰 通关啦！已完成" + total + "页"
-    : "当前 · 第" + Math.max(1, current) + "关";
-  const curSub = current >= total ? "" : "正在进行 · 已完成" + current + "页";
+    ? t("finishedAll", { total })
+    : t("currentLevel", { n: Math.max(1, current) });
+  const curSub = current >= total ? "" : t("inProgress", { n: current });
   const marker =
     `<circle class="glow" cx="${cx}" cy="${cy}" r="30" fill="#3b82f6"/>` +
     `<g class="hop"><circle cx="${cx}" cy="${cy}" r="19" fill="#2563eb" stroke="#fff" stroke-width="3"/>` +
@@ -396,8 +563,10 @@ function drawMap(current, total) {
     <path d="${path}" fill="none" stroke="#d9bd7f" stroke-width="26" stroke-dasharray="2 14" stroke-linecap="round" opacity=".55"/>
     ${donePath ? `<path d="${donePath}" fill="none" stroke="#ffb25e" stroke-width="8" stroke-linecap="round" opacity=".8"/>` : ""}
     ${dots}
-    <g><rect x="${sx - 78}" y="${sy + 22}" width="156" height="30" rx="15" fill="#fff8e1" stroke="#f0c75e"/>
-    <text x="${sx}" y="${sy + 43}" text-anchor="middle" font-size="16" font-weight="bold" fill="#7a5a12">🚩 起点 · 第1关</text></g>
+    ${(() => { const sl = t("startLabel");
+      const sw = [...sl].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 16 : 9), 36);
+      return `<g><rect x="${sx - sw / 2}" y="${sy + 22}" width="${sw}" height="30" rx="15" fill="#fff8e1" stroke="#f0c75e"/>
+    <text x="${sx}" y="${sy + 43}" text-anchor="middle" font-size="16" font-weight="bold" fill="#7a5a12">${sl}</text></g>`; })()}
     ${marker}
   </svg>`;
 }
@@ -416,12 +585,12 @@ function teacherPassword() { return document.getElementById("teacherPassword").v
 
 async function teacherLogin() {
   const d = await apiPost({ action: "teacher_list", password: teacherPassword() });
-  if (!d.ok) { document.getElementById("teacherErr").textContent = d.error || "登录失败"; return; }
+  if (!d.ok) { document.getElementById("teacherErr").textContent = localizeError(d.error) || t("loginFail"); return; }
   teacherData = d;
   document.getElementById("teacherErr").textContent = "";
   document.getElementById("teacherPanel").classList.remove("hidden");
   document.getElementById("teacherCategory").innerHTML =
-    d.categories.map(c => `<option value="${c.code}">${c.code} ${c.name}</option>`).join("");
+    d.categories.map(c => `<option value="${c.code}">${c.code} ${catName(c)}</option>`).join("");
   renderTeacherStudents();
 }
 function renderTeacherStudents() {
@@ -429,20 +598,20 @@ function renderTeacherStudents() {
     const prog = s.progress.map(p => p.category + ":" + p.currentPage).join(" ");
     return `<label class="stu-row"><input type="checkbox" class="stu-check" value="${s.code}">
       <span class="grow"><b>${s.name}</b>（${s.code}${s.class ? " · " + s.class : ""}）<br>
-      <small style="color:#89a">今日 ${s.todayPoints} 分 · 总 ${s.totalPoints} 分 ${prog}</small></span></label>`;
-  }).join("") || "<p style='color:#89a;padding:8px 0'>还没有学生，先在下面添加。</p>";
+      <small style="color:#89a">${t("teacherToday", { today: s.todayPoints, total: s.totalPoints })} ${prog}</small></span></label>`;
+  }).join("") || "<p style='color:#89a;padding:8px 0'>" + t("noStudents") + "</p>";
 }
 async function teacherAddPages() {
   const codes = [...document.querySelectorAll(".stu-check:checked")].map(x => x.value);
-  if (!codes.length) { document.getElementById("teacherMsg").textContent = "先勾选学生"; return; }
+  if (!codes.length) { document.getElementById("teacherMsg").textContent = t("selectFirst"); return; }
   const pages = parseInt(document.getElementById("teacherPages").value, 10);
   const d = await apiPost({ action: "teacher_add_pages", password: teacherPassword(),
     category: document.getElementById("teacherCategory").value,
     items: codes.map(code => ({ code, pages })) });
   document.getElementById("teacherMsg").textContent = d.ok
-    ? "✅ 已记页：" + d.results.map(r => r.code + "→第" + r.currentPage + "页" +
-        (r.milestone ? "🎉小目标达成" : "")).join("，")
-    : (d.error || "失败");
+    ? t("addedPages") + d.results.map(r => r.code + t("toPage", { n: r.currentPage }) +
+        (r.milestone ? t("milestone") : "")).join(", ")
+    : (localizeError(d.error) || t("fail"));
   if (d.ok) teacherLogin();
 }
 async function teacherAddStudent() {
@@ -450,23 +619,23 @@ async function teacherAddStudent() {
     name: document.getElementById("newName").value.trim(),
     class: document.getElementById("newClass").value.trim() });
   document.getElementById("newStudentMsg").textContent = d.ok
-    ? "✅ 已添加：代号 " + d.student.code + "，密码 " + d.student.pin +
-      "，二维码链接参数 ?t=" + d.student.token
-    : (d.error || "失败");
+    ? t("addedStudent", { code: d.student.code, pin: d.student.pin, token: d.student.token })
+    : (localizeError(d.error) || t("fail"));
   if (d.ok) teacherLogin();
 }
 async function teacherUndo() {
   const d = await apiPost({ action: "teacher_undo", password: teacherPassword() });
   document.getElementById("teacherMsg").textContent = d.ok
-    ? "↩️ 已撤销：" + d.undone.student + " " + d.undone.category + " 类第 " + d.undone.page + " 页"
-    : (d.error || "失败");
+    ? t("undone", { student: d.undone.student, cat: d.undone.category, page: d.undone.page })
+    : (localizeError(d.error) || t("fail"));
   if (d.ok) teacherLogin();
 }
 
 /* 二维码自动登录：网址带 ?t=token */
+applyLang();
 (function () {
-  const t = new URLSearchParams(location.search).get("t");
-  if (t) loginByToken(t);
+  const tokenParam = new URLSearchParams(location.search).get("t");
+  if (tokenParam) loginByToken(tokenParam);
 })();
 </script>
 </body>
