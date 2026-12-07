@@ -3,45 +3,88 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>跳格大冒险 · 功课积分</title>
+<title>学习探险地图 · 功课积分</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #eaf6ff; color: #234; }
-  .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
-  h1 { text-align: center; font-size: 26px; color: #1a7f4b; margin: 8px 0 4px; }
-  .sub { text-align: center; color: #678; font-size: 14px; margin-bottom: 14px; }
-  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px;
-          box-shadow: 0 2px 10px rgba(0,0,0,.08); }
-  .scores { display: flex; gap: 12px; }
-  .score { flex: 1; text-align: center; background: #fff8e1; border-radius: 12px; padding: 12px 0; }
-  .score .num { font-size: 34px; font-weight: 800; color: #f59e0b; }
-  .score .lbl { font-size: 13px; color: #987; }
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef6fb; color: #234; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 12px 96px; }
+  header { display: flex; align-items: center; justify-content: space-between;
+           padding: 16px 4px 10px; }
+  header h1 { font-size: 28px; color: #173a6b; letter-spacing: 1px; }
+  .gear { background: none; border: none; font-size: 26px; cursor: pointer; padding: 4px; }
+  .card { background: #fff; border-radius: 18px; padding: 16px; margin-bottom: 14px;
+          box-shadow: 0 2px 10px rgba(23,58,107,.08); }
+  /* 奶油色积分卡 */
+  .score-card { background: linear-gradient(180deg,#fff3d6,#ffeec4); border-radius: 20px;
+                padding: 16px 18px 14px; margin-bottom: 12px;
+                box-shadow: 0 3px 12px rgba(245,158,11,.18); }
+  .scores { display: flex; justify-content: space-around; text-align: center; }
+  .score .lbl { font-size: 15px; color: #7a5a12; font-weight: 600; }
+  .score .num { font-size: 40px; font-weight: 800; color: #f26d1d; line-height: 1.15; }
+  .score .ico { display: inline-block; width: 44px; height: 44px; line-height: 44px;
+                border-radius: 50%; background: #ffd66e; font-size: 24px; vertical-align: middle; }
+  .prog-row { display: flex; justify-content: space-between; align-items: baseline;
+              background: rgba(255,255,255,.65); border-radius: 12px; padding: 10px 12px 12px;
+              margin-top: 12px; }
+  .prog-row .pages { font-size: 18px; font-weight: 800; color: #173a6b; }
+  .prog-row .goals { font-size: 15px; color: #1a7f4b; font-weight: 700; }
+  .bar { height: 14px; background: #e6e2d2; border-radius: 8px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; background: linear-gradient(90deg,#37c978,#1a9e54);
+               border-radius: 8px; transition: width .6s ease; }
+  .bar-wrap { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .bar-wrap .bar { flex: 1; margin-top: 0; }
+  .pct { font-size: 15px; font-weight: 800; color: #1a9e54; }
+  .score-note { text-align: center; font-size: 13px; color: #8a6d2f; margin-top: 10px; }
+  /* 类别切换 */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .tab { flex: 1; min-width: 70px; padding: 10px 0; border: 2px solid #cfe8d8; background: #f4fbf6;
          border-radius: 12px; font-size: 16px; cursor: pointer; text-align: center; }
   .tab.active { background: #1a7f4b; color: #fff; border-color: #1a7f4b; font-weight: 700; }
-  .progress-line { text-align: center; font-size: 16px; margin: 6px 0 2px; }
-  .progress-line b { color: #1a7f4b; font-size: 20px; }
+  /* 地图 */
+  #mapBox { height: 68vh; overflow-y: auto; border-radius: 20px;
+            box-shadow: 0 3px 14px rgba(23,58,107,.15); -webkit-overflow-scrolling: touch; }
+  #mapBox svg { display: block; width: 100%; height: auto; }
+  @keyframes hop { 0%{transform:translateY(0)} 40%{transform:translateY(-14px)} 100%{transform:translateY(0)} }
+  .hop { animation: hop .6s ease 2; transform-origin: center; transform-box: fill-box; }
+  @keyframes glow { 0%,100%{opacity:.55} 50%{opacity:.15} }
+  .glow { animation: glow 1.6s ease-in-out infinite; }
+  /* 底部导航 */
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; z-index: 10;
+        border-top: 1px solid #e6edf3; box-shadow: 0 -2px 12px rgba(23,58,107,.08); }
+  nav .inner { max-width: 560px; margin: 0 auto; display: flex; padding: 8px 10px 12px; }
+  nav button { flex: 1; background: none; border: none; font-size: 16px; color: #456;
+               padding: 8px 0; border-radius: 14px; cursor: pointer; }
+  nav button.active { color: #f26d1d; font-weight: 800; border: 2px solid #ffb25e;
+                      background: #fff7ea; }
+  /* 列表 / 徽章 */
+  .recent li { list-style: none; padding: 9px 2px; border-bottom: 1px dashed #e3e8ee; font-size: 15px; }
+  .badge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .badge { border-radius: 14px; padding: 12px; text-align: center; background: #f2f5f8; color: #89a; }
+  .badge.done { background: linear-gradient(180deg,#fff3d6,#ffe3a3); color: #7a5a12;
+                box-shadow: 0 2px 8px rgba(245,158,11,.25); }
+  .badge .bico { font-size: 30px; }
+  .badge .bname { font-weight: 800; margin-top: 4px; }
+  .badge .bstate { font-size: 13px; margin-top: 2px; }
   input, select, button { font-size: 16px; padding: 12px; border-radius: 10px; }
   input, select { width: 100%; border: 1.5px solid #ccd; margin-bottom: 10px; }
   button.primary { width: 100%; background: #1a7f4b; color: #fff; border: none;
                    font-weight: 700; cursor: pointer; }
   button.ghost { background: none; border: none; color: #678; cursor: pointer; width: 100%; }
   .err { color: #c0392b; text-align: center; min-height: 20px; font-size: 14px; }
-  .recent li { list-style: none; padding: 7px 2px; border-bottom: 1px dashed #e3e8ee; font-size: 15px; }
   .stu-row { display: flex; align-items: center; gap: 10px; padding: 9px 2px;
              border-bottom: 1px solid #eef2f5; font-size: 15px; }
   .stu-row input[type=checkbox] { width: 22px; height: 22px; margin: 0; }
   .stu-row .grow { flex: 1; }
   .hidden { display: none; }
-  @keyframes hop { 0%{transform:translateY(0)} 40%{transform:translateY(-14px)} 100%{transform:translateY(0)} }
-  .hop { animation: hop .6s ease 2; transform-origin: center; transform-box: fill-box; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🏃 跳格大冒险</h1>
-  <div class="sub">完成一页功课，得 1 分，向前跳一格！</div>
+  <header>
+    <span style="width:34px"></span>
+    <h1>学习探险地图</h1>
+    <button class="gear" title="老师模式" onclick="showTeacher()">⚙️</button>
+  </header>
 
   <!-- 登录 -->
   <div id="loginCard" class="card">
@@ -54,25 +97,69 @@
 
   <!-- 学生档案 -->
   <div id="studentCard" class="hidden">
-    <div class="card">
-      <div style="text-align:center;font-size:18px;margin-bottom:10px">
-        <b id="stuName"></b> <span id="stuClass" style="color:#678"></span>
+    <!-- 地图页 -->
+    <div id="viewMap">
+      <div class="score-card">
+        <div class="scores">
+          <div class="score">
+            <span class="ico">⭐</span>
+            <span class="lbl">今日积分</span>
+            <div class="num" id="todayPoints">+0分</div>
+          </div>
+          <div class="score">
+            <span class="ico">🏆</span>
+            <span class="lbl">总分</span>
+            <div class="num" id="totalPoints">0分</div>
+          </div>
+        </div>
+        <div class="prog-row">
+          <span class="pages" id="progPages">进度 0/200页</span>
+          <span class="goals" id="progGoals">已完成 0 个大关卡 ✓</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar"><div id="progBar" style="width:0%"></div></div>
+          <span class="pct" id="progPct">0%</span>
+        </div>
+        <div class="score-note">每完成1页功课=+1分 · 每10页设一个大关卡 · 共200页</div>
       </div>
-      <div class="scores">
-        <div class="score"><div class="num" id="todayPoints">0</div><div class="lbl">今日积分</div></div>
-        <div class="score"><div class="num" id="totalPoints">0</div><div class="lbl">总积分</div></div>
-      </div>
-    </div>
-    <div class="card">
       <div class="tabs" id="catTabs"></div>
-      <div class="progress-line" id="progressLine"></div>
-      <div id="map"></div>
+      <div id="mapBox"><div id="map"></div></div>
     </div>
-    <div class="card">
-      <b>最近记录</b>
-      <ul class="recent" id="recentList"></ul>
+
+    <!-- 任务页 -->
+    <div id="viewTasks" class="hidden">
+      <div class="card">
+        <b style="font-size:18px">📋 最近任务记录</b>
+        <ul class="recent" id="recentList"></ul>
+      </div>
     </div>
-    <button class="ghost" onclick="logout()">退出</button>
+
+    <!-- 奖励页 -->
+    <div id="viewRewards" class="hidden">
+      <div class="card">
+        <b style="font-size:18px">🎁 大关卡徽章</b>
+        <div style="height:12px"></div>
+        <div class="badge-grid" id="badgeGrid"></div>
+      </div>
+    </div>
+
+    <!-- 我的页 -->
+    <div id="viewMine" class="hidden">
+      <div class="card">
+        <div style="text-align:center;font-size:20px;margin-bottom:6px">
+          <b id="stuName"></b> <span id="stuClass" style="color:#678"></span>
+        </div>
+        <div style="text-align:center;color:#678;font-size:14px" id="mineSummary"></div>
+      </div>
+      <div class="card">
+        <b>切换类别</b><div style="height:10px"></div>
+        <div class="tabs" id="catTabsMine"></div>
+      </div>
+      <div class="card">
+        <button class="ghost" onclick="showTeacher()">👩‍🏫 老师模式</button>
+        <button class="ghost" onclick="logout()">退出登录</button>
+      </div>
+    </div>
   </div>
 
   <!-- 老师模式 -->
@@ -106,11 +193,29 @@
   </div>
 </div>
 
+<!-- 底部导航 -->
+<nav id="bottomNav" class="hidden">
+  <div class="inner">
+    <button id="navMap" class="active" onclick="switchView('Map')">⭐ 地图</button>
+    <button id="navTasks" onclick="switchView('Tasks')">📋 任务</button>
+    <button id="navRewards" onclick="switchView('Rewards')">🎁 奖励</button>
+    <button id="navMine" onclick="switchView('Mine')">👤 我的</button>
+  </div>
+</nav>
+
 <script>
 // ★ 部署 Apps Script 后，把 Web 应用网址填在这里 ★
 const API_URL = "https://script.google.com/macros/s/AKfycbw50zVylPhNGYUps6pQ6o7X8S1lOc4FCM9_kOxZc5zFFX5mZxh4shO09EIc_MnHw_UE3g/exec";
 
-let profile = null, currentCat = null, teacherData = null;
+/* 20 个大关卡名字：森林 → 城堡主题递进 */
+const GOAL_NAMES = [
+  "森林瀑布","森林营地","城堡关卡","松林小桥","蘑菇村庄",
+  "彩虹溪谷","风车草原","星光湖畔","云朵山坡","枫叶峡谷",
+  "水晶洞窟","雪山营地","云端驿站","魔法塔楼","骑士广场",
+  "花园迷宫","钟楼小镇","城堡大门","王座大厅","城堡之巅"
+];
+
+let profile = null, currentCat = null, teacherData = null, currentView = "Map";
 
 async function apiGet(params) {
   const r = await fetch(API_URL + "?" + new URLSearchParams(params));
@@ -127,10 +232,20 @@ async function apiPost(body) {
 function show(id) {
   ["loginCard","studentCard","teacherCard"].forEach(x =>
     document.getElementById(x).classList.toggle("hidden", x !== id));
+  document.getElementById("bottomNav").classList.toggle("hidden", id !== "studentCard");
 }
 function showTeacher() { show("teacherCard"); }
-function backToLogin() { show("loginCard"); }
+function backToLogin() { show(profile ? "studentCard" : "loginCard"); }
 function logout() { profile = null; show("loginCard"); }
+
+function switchView(v) {
+  currentView = v;
+  ["Map","Tasks","Rewards","Mine"].forEach(x => {
+    document.getElementById("view" + x).classList.toggle("hidden", x !== v);
+    document.getElementById("nav" + x).classList.toggle("active", x === v);
+  });
+  if (v === "Map") scrollMapToCurrent();
+}
 
 async function loginByToken(token) {
   const d = await apiGet({ action: "student", t: token });
@@ -143,13 +258,8 @@ async function loginByCode() {
   if (d.ok) renderProfile(d); else document.getElementById("loginErr").textContent = d.error || "登录失败";
 }
 
-function renderProfile(d) {
-  profile = d;
-  document.getElementById("stuName").textContent = d.student.name + "（" + d.student.code + "）";
-  document.getElementById("stuClass").textContent = d.student.class || "";
-  document.getElementById("todayPoints").textContent = d.todayPoints;
-  document.getElementById("totalPoints").textContent = d.totalPoints;
-  const tabs = document.getElementById("catTabs");
+function buildTabs(elId, d) {
+  const tabs = document.getElementById(elId);
   tabs.innerHTML = "";
   d.categories.forEach(c => {
     const b = document.createElement("button");
@@ -158,53 +268,147 @@ function renderProfile(d) {
     b.onclick = () => { currentCat = c.code; renderProfile(profile); };
     tabs.appendChild(b);
   });
+}
+
+function renderProfile(d) {
+  profile = d;
   if (!currentCat && d.categories.length) currentCat = d.categories[0].code;
   const cat = d.categories.find(c => c.code === currentCat) || d.categories[0];
-  const nextGoal = Math.min(cat.totalPages, Math.ceil((cat.currentPage + 1) / 10) * 10);
-  document.getElementById("progressLine").innerHTML =
-    cat.name + "做到第 <b>" + cat.currentPage + "</b> 页 / 共 " + cat.totalPages +
-    " 页" + (cat.currentPage >= cat.totalPages ? " 🎉 通关啦！" :
-      "，还差 <b>" + (nextGoal - cat.currentPage) + "</b> 页到小目标 " + nextGoal);
-  document.getElementById("map").innerHTML = drawMap(cat.currentPage, cat.totalPages);
+  const total = cat.totalPages, cur = Math.min(cat.currentPage, total);
+  const goalsDone = Math.floor(cur / 10);
+  const pct = total ? Math.round(cur / total * 100) : 0;
+
+  document.getElementById("stuName").textContent = d.student.name + "（" + d.student.code + "）";
+  document.getElementById("stuClass").textContent = d.student.class || "";
+  document.getElementById("todayPoints").textContent = "+" + d.todayPoints + "分";
+  document.getElementById("totalPoints").textContent = d.totalPoints + "分";
+  document.getElementById("progPages").textContent = "进度 " + cur + "/" + total + "页";
+  document.getElementById("progGoals").textContent = "已完成 " + goalsDone + " 个大关卡 ✓";
+  document.getElementById("progBar").style.width = pct + "%";
+  document.getElementById("progPct").textContent = pct + "%";
+  document.getElementById("mineSummary").textContent =
+    cat.code + " " + cat.name + "：做到第 " + cur + " 页 / 共 " + total + " 页 · 总分 " + d.totalPoints + " 分";
+
+  buildTabs("catTabs", d);
+  buildTabs("catTabsMine", d);
+  document.getElementById("map").innerHTML = drawMap(cur, total);
+
   document.getElementById("recentList").innerHTML =
     (d.recent || []).map(r =>
       "<li>" + r.date + " · " + r.category + " 类第 " + r.page + " 页 · +" + r.points + " 分</li>"
-    ).join("") || "<li>还没有记录，完成第一页就来跳格吧！</li>";
+    ).join("") || "<li>还没有记录，完成第一页就来探险吧！</li>";
+
+  document.getElementById("badgeGrid").innerHTML = GOAL_NAMES.map((name, i) => {
+    const page = (i + 1) * 10, done = cur >= page;
+    return `<div class="badge${done ? " done" : ""}">
+      <div class="bico">${done ? "🏅" : "🔒"}</div>
+      <div class="bname">第${page}关 · ${name}</div>
+      <div class="bstate">${done ? "已达成 ✓" : "还差 " + (page - cur) + " 页"}</div>
+    </div>`;
+  }).join("");
+
   show("studentCard");
+  switchView(currentView);
 }
 
-/* 关卡地图：弯曲小路，200 个小点，每 10 页大关卡，星星标记当前位置 */
+/* 探险地图：弯曲小路自底部起点向上蜿蜒，200 个关卡圆点带页码，
+   每 10 页一个大关卡宝箱+名称，当前位置发光标记，纵向滚动看全程 */
+const MAP_W = 520, MAP_STEP = 36, MAP_TOP = 210, MAP_BOTTOM = 90;
+function mapPoint(page, total) {           // page: 0=起点, 1..total
+  const H = MAP_TOP + total * MAP_STEP + MAP_BOTTOM;
+  const y = H - MAP_BOTTOM - page * MAP_STEP;
+  const x = MAP_W / 2 + Math.sin(page / 9) * 150;
+  return [x, y];
+}
 function drawMap(current, total) {
-  const W = 520, rows = 10, perRow = total / rows, rowH = 52, H = rows * rowH + 30;
+  const H = MAP_TOP + total * MAP_STEP + MAP_BOTTOM;
   const pts = [];
-  for (let i = 0; i < total; i++) {
-    const row = Math.floor(i / perRow), col = i % perRow;
-    const x = row % 2 === 0 ? 40 + col * (W - 80) / (perRow - 1)
-                            : W - 40 - col * (W - 80) / (perRow - 1);
-    const y = H - 30 - row * rowH - Math.sin(col / (perRow - 1) * Math.PI) * 12;
-    pts.push([x, y]);
+  for (let p = 0; p <= total; p++) pts.push(mapPoint(p, total));
+  const path = "M" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" L");
+  const donePts = pts.slice(0, current + 1);
+  const donePath = donePts.length > 1
+    ? "M" + donePts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" L") : "";
+  const nextGoal = current >= total ? null : Math.ceil((current + 1) / 10) * 10;
+
+  /* 背景装饰：确定性伪随机撒树/蘑菇/花，避开小路中心 */
+  let deco = "";
+  const icons = ["🌲","🌳","🌲","🍄","🌼","🌳","🦋","🌲"];
+  for (let i = 0; i < 90; i++) {
+    const seed = Math.sin(i * 127.1) * 43758.5453;
+    const frac = seed - Math.floor(seed);
+    const y = 240 + frac * (H - 340);
+    const side = i % 2 === 0 ? 26 + (i * 37) % 70 : MAP_W - 96 + (i * 53) % 70;
+    deco += `<text x="${side}" y="${y.toFixed(0)}" font-size="${22 + (i % 3) * 7}">${icons[i % icons.length]}</text>`;
   }
-  let path = "M" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" L");
+
   let dots = "";
-  pts.forEach((p, i) => {
-    const page = i + 1, done = page <= current, milestone = page % 10 === 0;
+  for (let page = 1; page <= total; page++) {
+    const [x, y] = pts[page];
+    const done = page <= current, milestone = page % 10 === 0;
     if (milestone) {
-      dots += `<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="${done ? "#f59e0b" : "#dfe7ee"}" stroke="#fff" stroke-width="2"/>` +
-              `<text x="${p[0]}" y="${p[1] + 4}" text-anchor="middle" font-size="11" font-weight="bold" fill="${done ? "#fff" : "#89a"}">${page}</text>`;
+      const name = GOAL_NAMES[page / 10 - 1] || "";
+      const isNext = page === nextGoal;
+      const label = `第${page}关 · ${name}` + (done ? " · 宝箱 ✓" : isNext ? " · 目标 🔒" : "");
+      const lw = label.length * 15 + 26;
+      const lx = Math.max(6, Math.min(MAP_W - lw - 6, x - lw / 2));
+      dots += `<text x="${x}" y="${y - 20}" text-anchor="middle" font-size="34">${done ? "🎁" : "🧰"}</text>` +
+        `<circle cx="${x}" cy="${y}" r="15" fill="${done ? "#f59e0b" : isNext ? "#8b5cf6" : "#dfe7ee"}" stroke="#fff" stroke-width="2.5"/>` +
+        `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="13" font-weight="bold" fill="${done || isNext ? "#fff" : "#89a"}">${page}</text>` +
+        `<g><rect x="${lx}" y="${y + 20}" width="${lw}" height="26" rx="13" fill="${done ? "#f7c948" : isNext ? "#8b5cf6" : "rgba(255,255,255,.85)"}"/>` +
+        `<text x="${lx + lw / 2}" y="${y + 38}" text-anchor="middle" font-size="15" font-weight="bold" fill="${done ? "#7a4d00" : isNext ? "#fff" : "#678"}">${label}</text></g>` +
+        (isNext ? `<text x="${MAP_W / 2}" y="${y + 66}" text-anchor="middle" font-size="16" font-weight="bold" fill="#6d28d9">再做${page - current}页即可解锁！</text>` : "");
     } else {
-      dots += `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${done ? "#34c759" : "#cfdce6"}"/>`;
+      dots += `<circle cx="${x}" cy="${y}" r="11" fill="${done ? "#fff3d6" : "rgba(255,255,255,.9)"}" stroke="${done ? "#f59e0b" : "#b9c9d4"}" stroke-width="1.6"/>` +
+              `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="10.5" fill="${done ? "#b45309" : "#7d94a6"}">${page}</text>`;
     }
-  });
-  const cur = pts[Math.max(0, Math.min(total, current) - 1)] || pts[0];
-  const marker = current > 0
-    ? `<g class="hop"><text x="${cur[0]}" y="${cur[1] - 16}" text-anchor="middle" font-size="26">⭐</text></g>` : "";
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:linear-gradient(#dff3ff,#eafbe7);border-radius:12px">
-    <path d="${path}" fill="none" stroke="#b7d8a8" stroke-width="10" stroke-linecap="round"/>
-    <path d="${path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round"/>
-    ${dots}${marker}
-    <text x="40" y="${H - 4}" font-size="13" fill="#678">🏁 起点</text>
-    <text x="${W - 90}" y="20" font-size="13" fill="#678">🏰 终点 ${total}</text>
+  }
+
+  const [sx, sy] = pts[0];
+  const [cx, cy] = pts[Math.max(0, current)];
+  const curLabel = current >= total
+    ? "🏰 通关啦！已完成" + total + "页"
+    : "当前 · 第" + Math.max(1, current) + "关";
+  const curSub = current >= total ? "" : "正在进行 · 已完成" + current + "页";
+  const marker =
+    `<circle class="glow" cx="${cx}" cy="${cy}" r="30" fill="#3b82f6"/>` +
+    `<g class="hop"><circle cx="${cx}" cy="${cy}" r="19" fill="#2563eb" stroke="#fff" stroke-width="3"/>` +
+    `<text x="${cx}" y="${cy + 7}" text-anchor="middle" font-size="19">📖</text></g>` +
+    `<text x="${cx}" y="${cy + 46}" text-anchor="middle" font-size="21" font-weight="bold" fill="#1d4ed8" stroke="#fff" stroke-width="4" paint-order="stroke">${curLabel}</text>` +
+    (curSub ? `<text x="${cx}" y="${cy + 70}" text-anchor="middle" font-size="15" fill="#345" stroke="#fff" stroke-width="4" paint-order="stroke">${curSub} ✏️</text>` : "");
+
+  return `<svg id="mapSvg" viewBox="0 0 ${MAP_W} ${H}" data-current-y="${cy}" data-height="${H}">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#aee3ff"/><stop offset=".06" stop-color="#dff6e3"/>
+        <stop offset=".25" stop-color="#cdeec0"/><stop offset="1" stop-color="#a8dd8f"/>
+      </linearGradient>
+    </defs>
+    <rect width="${MAP_W}" height="${H}" fill="url(#sky)"/>
+    <text x="${MAP_W / 2}" y="86" text-anchor="middle" font-size="92">🏰</text>
+    <text x="52" y="120" font-size="52">🏔️</text>
+    <text x="${MAP_W - 118}" y="120" font-size="52">🏔️</text>
+    <text x="90" y="66" font-size="30">☁️</text>
+    <text x="${MAP_W - 150}" y="52" font-size="26">☁️</text>
+    <text x="18" y="${H - 150}" font-size="40">🌊</text>
+    <text x="${MAP_W - 66}" y="${H - 330}" font-size="40">🌊</text>
+    ${deco}
+    <path d="${path}" fill="none" stroke="#e8d5a8" stroke-width="26" stroke-linecap="round"/>
+    <path d="${path}" fill="none" stroke="#d9bd7f" stroke-width="26" stroke-dasharray="2 14" stroke-linecap="round" opacity=".55"/>
+    ${donePath ? `<path d="${donePath}" fill="none" stroke="#ffb25e" stroke-width="8" stroke-linecap="round" opacity=".8"/>` : ""}
+    ${dots}
+    <g><rect x="${sx - 78}" y="${sy + 22}" width="156" height="30" rx="15" fill="#fff8e1" stroke="#f0c75e"/>
+    <text x="${sx}" y="${sy + 43}" text-anchor="middle" font-size="16" font-weight="bold" fill="#7a5a12">🚩 起点 · 第1关</text></g>
+    ${marker}
   </svg>`;
+}
+function scrollMapToCurrent() {
+  requestAnimationFrame(() => {
+    const box = document.getElementById("mapBox"), svg = document.getElementById("mapSvg");
+    if (!box || !svg) return;
+    const scale = svg.clientWidth / MAP_W;
+    const y = parseFloat(svg.dataset.currentY) * scale;
+    box.scrollTop = Math.max(0, y - box.clientHeight / 2);
+  });
 }
 
 /* 老师模式 */
